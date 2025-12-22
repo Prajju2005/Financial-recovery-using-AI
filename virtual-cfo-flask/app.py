@@ -17,7 +17,10 @@ from langchain_community.document_loaders import PyPDFLoader, TextLoader, Direct
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_google_genai import ChatGoogleGenerativeAI, HarmCategory, HarmBlockThreshold
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+try:
+    from langchain.text_splitter import RecursiveCharacterTextSplitter
+except ImportError:
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain.chains import RetrievalQA
 from langchain_experimental.agents.agent_toolkits import create_csv_agent
 from transformers import AutoformerForPrediction, AutoformerConfig

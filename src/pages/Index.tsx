@@ -9,12 +9,12 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b">
+      <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <img src="/logo.svg" alt="RelentlessAI Logo" className="w-10 h-10" />
+            <img src="/logo1.png" alt="RelentlessAI Logo" className="w-10 h-10" />
             <div>
-              <h1 className="text-xl font-bold text-foreground">RelentlessAI</h1>
+              <h1 className="text-xl font-bold gradient-text">RelentlessAI</h1>
               <p className="text-xs text-muted-foreground">SME Financial Platform</p>
             </div>
           </div>
@@ -30,15 +30,15 @@ const Index = () => {
       </header>
 
       {/* Hero Section */}
-      <section className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-5xl font-bold text-foreground mb-4">
-          Financial Management Made Simple
+      <section className="container mx-auto px-4 py-16 text-center animate-fade-in">
+        <h1 className="text-5xl font-bold mb-4">
+          <span className="gradient-text">Financial Management</span> Made Simple
         </h1>
         <p className="text-xl text-muted-foreground mb-8 max-w-3xl mx-auto">
           Manage your SME finances with real-time dashboards, AI insights, and Excel-like data management. 
           Everything you need in one powerful platform.
         </p>
-        <Button size="lg" onClick={() => navigate('/signup')}>
+        <Button size="lg" onClick={() => navigate('/signup')} className="shadow-glow-sm">
           Start Free Trial
         </Button>
       </section>
@@ -55,7 +55,7 @@ const Index = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card className="hover:shadow-lg transition-shadow">
+          <Card className="card-hover">
             <CardContent className="pt-6">
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
                 <BarChart3 className="text-primary" size={24} />

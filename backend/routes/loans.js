@@ -26,7 +26,20 @@ router.get('/', authenticateToken, async (req, res) => {
 // Create loan
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { loan_name, principal_amount, interest_rate, start_date, end_date, monthly_payment, status } = req.body;
+    const {
+      loan_name,
+      principal_amount,
+      interest_rate,
+      start_date,
+      end_date,
+      monthly_payment,
+      status,
+      lender,
+      purpose,
+      business_unit,
+      risk_rating,
+      collateral,
+    } = req.body;
 
     if (!loan_name || principal_amount === undefined || interest_rate === undefined || !start_date || !end_date || monthly_payment === undefined || !status) {
       return res.status(400).json({ error: 'All fields are required' });
@@ -44,6 +57,11 @@ router.post('/', authenticateToken, async (req, res) => {
       end_date,
       monthly_payment: parseFloat(monthly_payment),
       status,
+      lender: lender || '',
+      purpose: purpose || 'Working Capital',
+      business_unit: business_unit || 'Corporate',
+      risk_rating: risk_rating || 'Moderate',
+      collateral: collateral || '',
       createdAt: new Date(),
       updatedAt: new Date(),
     };

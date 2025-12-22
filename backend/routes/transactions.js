@@ -26,7 +26,18 @@ router.get('/', authenticateToken, async (req, res) => {
 // Create transaction
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { date, description, category, amount, type } = req.body;
+    const {
+      date,
+      description,
+      category,
+      amount,
+      type,
+      business_unit,
+      counterparty,
+      payment_channel,
+      impact_area,
+      notes,
+    } = req.body;
 
     if (!date || !description || !category || amount === undefined || !type) {
       return res.status(400).json({ error: 'All fields are required' });
@@ -42,6 +53,11 @@ router.post('/', authenticateToken, async (req, res) => {
       category,
       amount: parseFloat(amount),
       type,
+      business_unit: business_unit || 'General Operations',
+      counterparty: counterparty || '',
+      payment_channel: payment_channel || 'Bank Transfer',
+      impact_area: impact_area || 'Operations',
+      notes: notes || '',
       createdAt: new Date(),
       updatedAt: new Date(),
     };

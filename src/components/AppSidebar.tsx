@@ -17,11 +17,11 @@ import { Button } from "@/components/ui/button";
 
 const items = [
   { title: "Home", url: "/home", icon: Home },
-  { title: "Dashboard", url: "/dashboard", icon: BarChart3 },
-  { title: "Model", url: "/model", icon: BarChart3 },
   { title: "Transactions", url: "/transactions", icon: Receipt },
   { title: "Invoices", url: "/invoices", icon: FileText },
   { title: "Loans", url: "/loans", icon: CreditCard },
+  { title: "Dashboard", url: "/dashboard", icon: BarChart3 },
+  { title: "Model", url: "/model", icon: BarChart3 },
   { title: "VCFO AI", url: "/vcfo", icon: Briefcase },
 ];
 

@@ -26,7 +26,18 @@ router.get('/', authenticateToken, async (req, res) => {
 // Create invoice
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const { invoice_number, client_name, date, due_date, amount, status } = req.body;
+    const {
+      invoice_number,
+      client_name,
+      date,
+      due_date,
+      amount,
+      status,
+      business_unit,
+      project_code,
+      priority,
+      collection_probability,
+    } = req.body;
 
     if (!invoice_number || !client_name || !date || !due_date || amount === undefined || !status) {
       return res.status(400).json({ error: 'All fields are required' });
@@ -43,6 +54,10 @@ router.post('/', authenticateToken, async (req, res) => {
       due_date,
       amount: parseFloat(amount),
       status,
+      business_unit: business_unit || 'Global',
+      project_code: project_code || '',
+      priority: priority || 'medium',
+      collection_probability: collection_probability ? parseFloat(collection_probability) : 0.85,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

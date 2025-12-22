@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Container,
   Box,
@@ -37,6 +37,26 @@ import { exportDashboardReport } from '../services/reportExporter';
 import { getFinancialRecords } from '../services/financialRecordsService';
 import { useAuth } from '../hooks/useAuth';
 import { toast } from 'sonner';
+import { transactionsAPI, loansAPI, invoicesAPI } from '@/integrations/mongodb/api';
+import {
+  buildEnterpriseSnapshot,
+  EnterpriseSnapshot,
+  TransactionRecord,
+  LoanRecord,
+  InvoiceRecord,
+} from '@/lib/financialInsights';
+import {
+  ResponsiveContainer,
+  ComposedChart,
+  CartesianGrid as ReCartesianGrid,
+  XAxis as ReXAxis,
+  YAxis as ReYAxis,
+  Tooltip as ReTooltip,
+  Legend as ReLegend,
+  Area as ReArea,
+  Bar as ReBar,
+  Line as ReLine,
+} from 'recharts';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -44,6 +64,54 @@ const Dashboard = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [aggregation, setAggregation] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [enterpriseSnapshot, setEnterpriseSnapshot] = useState<EnterpriseSnapshot | null>(null);
+  const [enterpriseLoading, setEnterpriseLoading] = useState(true);
+  const enterpriseSummaryCards = useMemo(() => {
+    if (!enterpriseSnapshot) return [];
+    return [
+      {
+        label: 'Net Cash',
+        value: `₹${(enterpriseSnapshot.summary.netCash / 1000000).toFixed(2)}M`,
+        helper: 'Post income & expense impact',
+      },
+      {
+        label: 'Runway',
+        value: Number.isFinite(enterpriseSnapshot.summary.runwayDays)
+          ? `${enterpriseSnapshot.summary.runwayDays.toFixed(1)} days`
+          : 'Sustained',
+        helper: 'Based on burn-rate',
+      },
+      {
+        label: 'Invoice Coverage',
+        value: `${enterpriseSnapshot.summary.invoiceCoverage.toFixed(1)}%`,
+        helper: 'Receivables vs debt',
+      },
+      {
+        label: 'Overdue Rate',
+        value: `${enterpriseSnapshot.summary.overdueRate.toFixed(1)}%`,
+        helper: 'Share of invoices past due',
+      },
+    ];
+  }, [enterpriseSnapshot]);
+
+  const enterpriseSchedule = useMemo(() => {
+    if (!enterpriseSnapshot) return [];
+    return enterpriseSnapshot.debtSchedule.map((item, index) => ({
+      label: item.month,
+      debt: item.value,
+      receivables: enterpriseSnapshot.invoicePipeline[index]?.value ?? 0,
+    }));
+  }, [enterpriseSnapshot]);
+
+  const businessUnitExposure = useMemo(() => {
+    if (!enterpriseSnapshot) return [];
+    return enterpriseSnapshot.businessUnits.map((unit) => ({
+      name: unit.businessUnit,
+      net: unit.net,
+      inflow: unit.inflow,
+      outflow: unit.outflow,
+    }));
+  }, [enterpriseSnapshot]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -70,6 +138,32 @@ const Dashboard = () => {
 
     loadData();
   }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    if (!user) return;
+    const loadEnterprise = async () => {
+      setEnterpriseLoading(true);
+      try {
+        const [transactions, loans, invoices] = await Promise.all([
+          transactionsAPI.getAll(),
+          loansAPI.getAll(),
+          invoicesAPI.getAll(),
+        ]);
+        setEnterpriseSnapshot(
+          buildEnterpriseSnapshot(
+            transactions as TransactionRecord[],
+            loans as LoanRecord[],
+            invoices as InvoiceRecord[],
+          ),
+        );
+      } catch (error) {
+        console.error('Error loading enterprise snapshot:', error);
+      } finally {
+        setEnterpriseLoading(false);
+      }
+    };
+    loadEnterprise();
+  }, [user]);
 
   const handleExport = () => {
     if (data) {
@@ -355,6 +449,124 @@ const Dashboard = () => {
             </Box>
           </Box>
         </Stack>
+
+        {!enterpriseLoading && enterpriseSnapshot && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.7 }}
+          >
+            <Typography variant="h6" gutterBottom fontWeight={600} mb={2}>
+              Enterprise Finance Mesh
+            </Typography>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(2, 1fr)',
+                  md: 'repeat(4, 1fr)',
+                },
+                gap: 2,
+                mb: 3,
+              }}
+            >
+              {enterpriseSummaryCards.map((card) => (
+                <Box
+                  key={card.label}
+                  sx={{
+                    p: 2,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: 2,
+                    backgroundColor: 'background.paper',
+                  }}
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    {card.label}
+                  </Typography>
+                  <Typography variant="h6">{card.value}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {card.helper}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+            <Stack spacing={3}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' },
+                  gap: 3,
+                }}
+              >
+                <Box data-chart-card>
+                  <ChartCard title="Liquidity runway vs debt schedule">
+                    <ResponsiveContainer width="100%" height={300}>
+                      <ComposedChart data={enterpriseSchedule}>
+                        <ReCartesianGrid strokeDasharray="3 3" />
+                        <ReXAxis dataKey="label" />
+                        <ReYAxis />
+                        <ReTooltip />
+                        <ReLegend />
+                        <ReArea
+                          type="monotone"
+                          dataKey="receivables"
+                          fill="#a855f7"
+                          stroke="#9333ea"
+                          name="Receivables"
+                          fillOpacity={0.25}
+                        />
+                        <ReBar
+                          dataKey="debt"
+                          fill="#f97316"
+                          name="Debt Service"
+                          radius={[6, 6, 0, 0]}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </ChartCard>
+                </Box>
+                <Box data-chart-card>
+                  <ChartCard title="Business unit net contribution">
+                    <ResponsiveContainer width="100%" height={300}>
+                      <ComposedChart data={businessUnitExposure}>
+                        <ReCartesianGrid strokeDasharray="3 3" />
+                        <ReXAxis dataKey="name" />
+                        <ReYAxis />
+                        <ReTooltip />
+                        <ReLegend />
+                        <ReBar dataKey="inflow" stackId="a" fill="#10b981" name="Inflow" />
+                        <ReBar dataKey="outflow" stackId="a" fill="#ef4444" name="Outflow" />
+                        <ReLine
+                          type="monotone"
+                          dataKey="net"
+                          stroke="#2563eb"
+                          strokeWidth={2}
+                          dot={false}
+                          name="Net"
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </ChartCard>
+                </Box>
+              </Box>
+              <Box data-chart-card>
+                <ChartCard title="Invoice aging outlook">
+                  <ResponsiveContainer width="100%" height={300}>
+                    <ComposedChart data={enterpriseSnapshot.invoiceAging}>
+                      <ReCartesianGrid strokeDasharray="3 3" />
+                      <ReXAxis dataKey="bucket" />
+                      <ReYAxis />
+                      <ReTooltip />
+                      <ReBar dataKey="value" fill="#fbbf24" radius={[8, 8, 0, 0]} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </ChartCard>
+              </Box>
+            </Stack>
+          </motion.div>
+        )}
 
         {/* Financial Performance Section */}
         <motion.div

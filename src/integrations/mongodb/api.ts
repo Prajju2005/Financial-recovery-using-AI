@@ -123,6 +123,11 @@ export const transactionsAPI = {
     category: string;
     amount: number;
     type: 'income' | 'expense';
+    business_unit?: string;
+    counterparty?: string;
+    payment_channel?: string;
+    impact_area?: string;
+    notes?: string;
   }) => {
     const response = await apiRequest('/transactions', {
       method: 'POST',
@@ -160,6 +165,10 @@ export const invoicesAPI = {
     due_date: string;
     amount: number;
     status: 'pending' | 'paid' | 'overdue';
+    business_unit?: string;
+    project_code?: string;
+    priority?: 'low' | 'medium' | 'high';
+    collection_probability?: number;
   }) => {
     const response = await apiRequest('/invoices', {
       method: 'POST',
@@ -198,6 +207,11 @@ export const loansAPI = {
     end_date: string;
     monthly_payment: number;
     status: 'active' | 'paid' | 'defaulted';
+    lender?: string;
+    purpose?: string;
+    business_unit?: string;
+    risk_rating?: string;
+    collateral?: string;
   }) => {
     const response = await apiRequest('/loans', {
       method: 'POST',

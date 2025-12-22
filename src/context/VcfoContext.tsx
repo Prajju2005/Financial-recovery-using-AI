@@ -29,6 +29,7 @@ interface VcfoContextValue {
   refreshVcfoData: () => Promise<void>;
   addMessage: (message: Omit<VcfoMessage, "id">) => Promise<VcfoMessage | null>;
   recordUpload: (upload: Omit<VcfoUpload, "id">) => Promise<VcfoUpload | null>;
+  clearMessages: () => Promise<void>;
 }
 
 const VcfoContext = createContext<VcfoContextValue | undefined>(undefined);
@@ -131,6 +132,22 @@ export const VcfoProvider = ({ children }: { children: ReactNode }) => {
     [user]
   );
 
+  const clearMessages = useCallback(async () => {
+    if (!user) {
+      toast.error("You need to be logged in to clear the conversation");
+      return;
+    }
+
+    try {
+      await vcfoAPI.clearMessages();
+      setMessages([]);
+      toast.success("VCFO chat cleared");
+    } catch (error) {
+      console.error("Failed to clear VCFO messages:", error);
+      toast.error("Unable to clear the conversation. Please try again.");
+    }
+  }, [user]);
+
   const value = useMemo(
     () => ({
       messages,
@@ -139,8 +156,9 @@ export const VcfoProvider = ({ children }: { children: ReactNode }) => {
       refreshVcfoData,
       addMessage,
       recordUpload,
+      clearMessages,
     }),
-    [messages, uploads, loading, refreshVcfoData, addMessage, recordUpload]
+    [messages, uploads, loading, refreshVcfoData, addMessage, recordUpload, clearMessages]
   );
 
   return <VcfoContext.Provider value={value}>{children}</VcfoContext.Provider>;
